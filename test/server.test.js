@@ -35,8 +35,14 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     assert.equal(preview.teams.length, 6);
     assert.equal(preview.roleOrder.length, 5);
 
-    // 1. Bảo vệ Host PIN và ĐẢM BẢO không có route /api/questions chống cheat
-    assert.equal((await emitAck(hostSocket, "host:auth", { pin: "0000" })).ok, false);
+    // 1. Bảo vệ Host PIN (không lộ gợi ý PIN, chặn /host.html, khóa brute-force sau 5 lần sai)
+    const badAuth = await emitAck(hostSocket, "host:auth", { pin: "0000" });
+    assert.equal(badAuth.ok, false);
+    assert.equal(badAuth.error.includes("1959"), false);
+
+    const directHtml = await fetch(`${baseUrl}/host.html`);
+    assert.equal(directHtml.status, 404);
+
     assert.equal((await emitAck(hostSocket, "host:auth", { pin: "2026" })).ok, true);
 
     const noCheatResp = await fetch(`${baseUrl}/api/questions?pin=2026`);
@@ -123,5 +129,34 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     p1Socket.disconnect();
     p2Socket.disconnect();
     await appSrv.close();
+  }
+});
+
+test("tùy chỉnh HOST_PATH bí mật ẩn /host và chặn brute-force PIN sau 5 lần sai", async () => {
+  const customSrv = createAppServer({ hostPin: "secret99", hostPath: "/mc-bi-mat", tickIntervalMs: 500 });
+  await new Promise((resolve) => customSrv.server.listen(0, "127.0.0.1", resolve));
+  const { port } = customSrv.server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const attacker = Client(baseUrl);
+
+  try {
+    assert.equal((await fetch(`${baseUrl}/host`)).status, 404);
+    assert.equal((await fetch(`${baseUrl}/mc-bi-mat`)).status, 200);
+
+    await new Promise((r) => attacker.on("connect", r));
+    for (let i = 0; i < 4; i++) {
+      const r = await emitAck(attacker, "host:auth", { pin: "wrong" });
+      assert.equal(r.ok, false);
+    }
+    const lockRes = await emitAck(attacker, "host:auth", { pin: "wrong" });
+    assert.equal(lockRes.ok, false);
+    assert.ok(lockRes.error.includes("30"));
+
+    // Đang bị khóa tạm -> nhập đúng cũng vẫn bị từ chối trong 30s
+    const blockedGood = await emitAck(attacker, "host:auth", { pin: "secret99" });
+    assert.equal(blockedGood.ok, false);
+  } finally {
+    attacker.disconnect();
+    await customSrv.close();
   }
 });

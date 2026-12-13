@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hành Trình Chi Viện 559 - Bảng Điều Khiển Host</title>
-    <link rel="stylesheet" href="/css/style.css?v=5" />
+    <link rel="stylesheet" href="/css/style.css?v=6" />
   </head>
   <body class="host-body">
     <div id="toast-container" class="toast-container"></div>
@@ -15,9 +15,9 @@
       <div class="modal-sheet" style="max-width: 390px">
         <h2 style="margin: 0">Mở khóa màn hình Host</h2>
         <p style="margin: 0; font-size: 0.88rem; color: #b5c7c2">
-          Nhập mã PIN Host (mặc định là <strong>1959</strong>) để trình chiếu và điều khiển lớp chơi.
+          Nhập mã PIN quản trị của nhóm để mở điều khiển máy chiếu.
         </p>
-        <input id="pin-input" class="input" type="password" placeholder="Nhập mã PIN (VD: 1959)" />
+        <input id="pin-input" class="input" type="password" autocomplete="off" placeholder="Nhập mã PIN Host" />
         <button id="pin-submit" class="btn btn-primary">Vào điều khiển Host</button>
         <div id="pin-error" style="color: #fca5a5; font-size: 0.85rem"></div>
       </div>
@@ -343,8 +343,8 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/icons.js?v=5"></script>
-    <script src="/js/audio.js?v=5"></script>
-    <script src="/js/host.js?v=5"></script>
+    <script src="/js/icons.js?v=6"></script>
+    <script src="/js/audio.js?v=6"></script>
+    <script src="/js/host.js?v=6"></script>
   </body>
 </html>

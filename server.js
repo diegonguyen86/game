@@ -19,10 +19,18 @@ function getLanAddresses() {
   return addresses;
 }
 
+function normalizeHostPath(raw) {
+  const clean = String(raw || "/host").trim();
+  if (!clean || clean === "/") return "/host";
+  return clean.startsWith("/") ? clean.replace(/\/+$/, "") : `/${clean.replace(/\/+$/, "")}`;
+}
+
 function createAppServer({
   hostPin = process.env.HOST_PIN || "1959",
+  hostPath = process.env.HOST_PATH || "/host",
   tickIntervalMs = 1000
 } = {}) {
+  const normalizedHostPath = normalizeHostPath(hostPath);
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server, {
@@ -34,6 +42,9 @@ function createAppServer({
   const game = new GameManager();
 
   app.use(express.json());
+  // Chặn truy cập trực tiếp /host.html để bắt buộc đi qua đúng HOST_PATH
+  app.get("/host.html", (_req, res) => res.status(404).send("Not found"));
+
   app.use(
     express.static(path.join(__dirname, "public"), {
       etag: false,
@@ -56,7 +67,7 @@ function createAppServer({
 
   app.get("/", (_req, res) => sendNoCacheHtml(res, "index.html"));
   app.get("/play", (_req, res) => sendNoCacheHtml(res, "index.html"));
-  app.get("/host", (_req, res) => sendNoCacheHtml(res, "host.html"));
+  app.get(normalizedHostPath, (_req, res) => sendNoCacheHtml(res, "host.html"));
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, phase: game.phase, players: game.players.size });
@@ -116,11 +127,31 @@ function createAppServer({
     socket.emit("lobby:preview", game.getLobbyPreview());
 
     // --- HOST EVENTS ---
+    let failedPinAttempts = 0;
+    let pinLockedUntil = 0;
+
     socket.on("host:auth", ({ pin } = {}, cb) => {
-      if (String(pin || "").trim() !== String(hostPin)) {
-        if (typeof cb === "function") cb({ ok: false, error: "Mã PIN Host không đúng (mặc định: 1959)." });
+      const now = Date.now();
+      if (now < pinLockedUntil) {
+        const waitSec = Math.ceil((pinLockedUntil - now) / 1000);
+        if (typeof cb === "function") cb({ ok: false, error: `Nhập sai quá nhiều lần. Thử lại sau ${waitSec}s.` });
         return;
       }
+
+      if (String(pin || "").trim() !== String(hostPin)) {
+        failedPinAttempts += 1;
+        if (failedPinAttempts >= 5) {
+          pinLockedUntil = now + 30_000;
+          failedPinAttempts = 0;
+          if (typeof cb === "function") cb({ ok: false, error: "Sai PIN 5 lần. Khóa tạm 30 giây!" });
+          return;
+        }
+        if (typeof cb === "function") cb({ ok: false, error: "Mã PIN không đúng." });
+        return;
+      }
+
+      failedPinAttempts = 0;
+      pinLockedUntil = 0;
       socket.data.isHost = true;
       socket.join("host-room");
       if (typeof cb === "function") {
@@ -361,19 +392,19 @@ function createAppServer({
     });
   }
 
-  return { app, server, io, game, close, hostPin };
+  return { app, server, io, game, close, hostPin, hostPath: normalizedHostPath };
 }
 
 if (require.main === module) {
   const PORT = Number(process.env.PORT || 3000);
-  const { server, hostPin } = createAppServer();
+  const { server, hostPin, hostPath } = createAppServer();
   server.listen(PORT, "0.0.0.0", () => {
     const lanIps = getLanAddresses();
     console.log("==================================================");
-    console.log("  CHI VIEN 559 - GAME TUONG TAC MON VNR (1954-1960)");
+    console.log("  HANH TRINH CHI VIEN 559 - GAME MON VNR (1954-1960)");
     console.log("==================================================");
-    console.log(`  May chieu (Host)  : http://localhost:${PORT}/host?pin=${hostPin}`);
-    console.log(`  Ma PIN Host       : ${hostPin}`);
+    console.log(`  May chieu (Host)  : http://localhost:${PORT}${hostPath}`);
+    console.log(`  Ma PIN Host       : ${hostPin} (khong dien ?pin= len thanh dia chi)`);
     console.log(`  Nguoi choi (Local): http://localhost:${PORT}/`);
     if (lanIps.length > 0) {
       lanIps.forEach((ip) => {

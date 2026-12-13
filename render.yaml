@@ -10,4 +10,6 @@ services:
       - key: NODE_ENV
         value: production
       - key: HOST_PIN
-        value: "1959"
+        sync: false
+      - key: HOST_PATH
+        value: /host

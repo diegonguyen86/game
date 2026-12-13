@@ -22,9 +22,15 @@ cd C:\Users\diegonguyen\Desktop\vnr-chi-vien-559
 node server.js
 ```
 
-- Màn hình máy chiếu (Host): `http://localhost:3000/host?pin=1959`
+- Màn hình máy chiếu (Host): `http://localhost:3000/host` (không gắn `?pin=` lên URL — nhập PIN ẩn dấu sao trong ô khóa!)
 - Màn hình người chơi (Player): `http://localhost:3000/`
-- Trong sảnh Host có nút **`+10 Bot test`** để bạn thử nghiệm đội hình nhiều phe và xem bản đồ chạy đua 5 phút ngay trên laptop.
+- Trong sảnh Host có nút **`+10 Bot test`** để bạn thử nghiệm đội hình nhiều đội và xem bản đồ chạy đua 5 phút ngay trên laptop.
+
+---
+
+## 2. Bảo mật Host khi chiếu lên máy chiếu ở lớp
+1. **Đổi `HOST_PIN` và `HOST_PATH` trên Render:** Vào Render Dashboard → Service của bạn → **Environment** → đặt `HOST_PIN` thành mật khẩu riêng của nhóm (VD `vnrnhom1`) và có thể đổi `HOST_PATH` sang đường dẫn bí mật (VD `/dieukhien-nhom1`) để sinh viên không đoán được link Host.
+2. **Không bao giờ để `?pin=` trên thanh địa chỉ khi đang chiếu máy chiếu:** Chỉ mở `/host` (hoặc `HOST_PATH`), nhập PIN dạng mật khẩu (`••••`) rồi mới cắm máy chiếu. Nếu có lỡ mở `?pin=...`, trang cũng tự xóa sạch khỏi thanh địa chỉ!
 
 ---
 

@@ -1,5 +1,5 @@
 @echo off
-title Chi Vien 559 - Game Thuyet Trinh VNR
+title Hanh Trinh Chi Vien 559 - VNR
 cd /d "%~dp0"
 
 if not exist "node_modules" (
@@ -9,7 +9,7 @@ if not exist "node_modules" (
 
 echo.
 echo Dang khoi dong server...
-echo Mo trinh duyet vao: http://localhost:3000/host?pin=1959
+echo Mo trinh duyet vao: http://localhost:3000/host (nhap PIN trong man hinh khoa)
 echo.
 node server.js
 pause

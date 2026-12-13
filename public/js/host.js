@@ -2,8 +2,15 @@
   const socket = io();
   const PIN_STORAGE_KEY = "vnr_host_pin";
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const queryPin = urlParams.get("pin") || "";
+  if (queryPin && window.history?.replaceState) {
+    // Xóa ?pin=... khỏi thanh địa chỉ ngay lập tức để không lộ lên máy chiếu
+    window.history.replaceState({}, "", window.location.pathname);
+  }
+
   const state = {
-    pin: new URLSearchParams(window.location.search).get("pin") || sessionStorage.getItem(PIN_STORAGE_KEY) || "",
+    pin: queryPin || sessionStorage.getItem(PIN_STORAGE_KEY) || "",
     authed: false,
     snapshot: null,
     clockAnchorAt: Date.now(),
