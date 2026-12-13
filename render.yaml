@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vnr-chi-vien-559
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST_PIN
+        value: "1959"

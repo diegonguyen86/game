@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Hành Trình Chi Viện 559 - Trạm Người Chơi</title>
+    <link rel="stylesheet" href="/css/style.css?v=5" />
+  </head>
+  <body class="player-body">
+    <div id="toast-container" class="toast-container"></div>
+
+    <main class="player-shell">
+      <!-- 1. JOIN VIEW + HƯỚNG DẪN CHƠI CHI TIẾT -->
+      <section id="view-join" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="brand-hero">
+          <span class="stamp-pill">Môn VNR • Giai đoạn 1954 - 1960</span>
+          <h1>Hành Trình Chi Viện 559</h1>
+          <p>Phối hợp 5 vai trò cùng đồng đội đưa xe về đích &amp; đua Top 5 cá nhân trong 5 phút!</p>
+        </div>
+
+        <div class="join-layout">
+          <!-- Left: Nhập tên & Chọn đội -->
+          <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+            <div>
+              <label for="player-name-input" style="font-weight: 800; font-size: 0.94rem; display: block; margin-bottom: 6px">
+                Tên / MSSV của bạn
+              </label>
+              <input
+                id="player-name-input"
+                class="input"
+                type="text"
+                maxlength="24"
+                placeholder="VD: Minh Quân - SE18..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div id="join-team-section">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
+                <strong style="font-size: 0.9rem">Chọn đội bạn muốn vào:</strong>
+                <span id="join-limit-hint" class="badge">Tối đa 5 người/đội</span>
+              </div>
+              <div id="join-team-grid" class="join-team-grid"></div>
+            </div>
+
+            <div
+              id="join-auto-notice"
+              class="hidden"
+              style="padding: 10px; border-radius: 10px; background: var(--paper); border: 1.5px solid rgba(30,27,24,0.2); font-size: 0.84rem; color: var(--ink-muted)"
+            >
+              Host đang bật chế độ chia đội tự động — hệ thống sẽ xếp bạn vào đội ít người nhất.
+            </div>
+
+            <button id="join-btn" class="btn btn-primary" style="width: 100%; padding: 13px; font-size: 1rem">
+              Vào sảnh chọn vai trò
+            </button>
+            <div id="join-error" style="color: #b91c1c; font-weight: 700; font-size: 0.86rem; min-height: 18px"></div>
+          </div>
+
+          <!-- Right: Hướng dẫn chơi cụ thể -->
+          <div class="card" style="display: flex; flex-direction: column; gap: 10px">
+            <strong style="font-size: 1rem">Hướng dẫn chơi cụ thể (đọc trong 15 giây)</strong>
+
+            <div class="guide-steps">
+              <div class="guide-step">
+                <span class="guide-num">1</span>
+                <div style="font-size: 0.83rem">
+                  <strong>Chọn đội &amp; chia vai:</strong> Ngồi cùng nhóm chọn chung 1 đội (4–5 bạn). Sang bước sau, mỗi bạn chọn <strong>1 vai trò khác nhau</strong> để hỗ trợ nhau.
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-num">2</span>
+                <div style="font-size: 0.83rem">
+                  <strong>Trả lời đúng để nạp Pin &amp; đua Top 5:</strong> Mỗi câu đúng vừa đẩy tiến độ đội, vừa tích <strong>Pin</strong> dùng kỹ năng và tính điểm cho <strong>Top 5 cá nhân về đích sớm nhất</strong>.
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-num">3</span>
+                <div style="font-size: 0.83rem">
+                  <strong>Cơ chế phối hợp sống còn:</strong> Xe chạy tốn xăng (cạn &lt; 15% bị chậm 50%); đội khác rải đinh làm xe kẹt cũng bị chậm 50%. Phải gọi <strong>Hậu Cần bơm xăng</strong> &amp; <strong>Kỹ Sư sửa xe</strong>!
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-num">4</span>
+                <div style="font-size: 0.83rem">
+                  <strong>Combo Đồng Lòng &amp; 60s cuối:</strong> 3 bạn khác nhau trong đội trả lời đúng trong 10s được thưởng ngay <strong>+60 NL</strong>. 60 giây cuối tất cả điểm được <strong>x1.5</strong>!
+                </div>
+              </div>
+            </div>
+
+            <div class="synergy-flow">
+              Lái Xe chạy nhanh (tốn xăng) → Hậu Cần bơm xăng &amp; Pin → Kỹ Sư sửa xe &amp; gỡ bẫy → Tấn Công chặn đội đầu → Truyền Tin soi 50/50
+            </div>
+
+            <strong style="font-size: 0.86rem">Chi tiết 5 vai trò trong đội:</strong>
+            <div id="join-roles-preview" class="roles-mini-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LOBBY VIEW: CHỌN VAI TRÒ + NHIỆM VỤ CHI TIẾT -->
+      <section id="view-lobby" class="hidden" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="brand-hero" style="padding-top: 4px">
+          <span class="stamp-pill">Bước chuẩn bị • Chọn vai trò</span>
+          <h1 id="lobby-greeting">Xin chào!</h1>
+          <p>Chọn 1 vai trò trong đội của bạn và đọc kỹ nhiệm vụ trước khi Host bấm Bắt đầu!</p>
+        </div>
+
+        <div id="lobby-team-banner" class="team-banner">
+          <div>
+            <div style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">Đội của bạn</div>
+            <div id="lobby-team-name" style="font-size: 1.2rem; font-weight: 900">Đội 1</div>
+            <div id="lobby-team-cap" style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700; margin-top: 2px">1/5 thành viên</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <div id="lobby-team-icon"></div>
+            <button id="btn-toggle-sound-lobby" class="btn btn-ghost btn-sm"></button>
+            <button id="btn-open-switch-team" class="btn btn-ghost btn-sm">Đổi đội</button>
+          </div>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <strong>Chọn vai trò của bạn trong đội:</strong>
+            <span class="badge">Mỗi bạn giữ 1 vai</span>
+          </div>
+          <div id="lobby-role-grid" class="role-select-grid"></div>
+          <div
+            id="lobby-role-brief"
+            style="padding: 11px 12px; border-radius: 11px; background: var(--paper); border: 2px solid var(--ink); font-size: 0.86rem"
+          ></div>
+        </div>
+
+        <div class="card">
+          <strong style="display: block; margin-bottom: 8px">
+            Đội hình hiện tại (<span id="lobby-teammate-count">1</span>)
+          </strong>
+          <div id="lobby-teammates" style="display: flex; flex-wrap: wrap; gap: 6px"></div>
+        </div>
+      </section>
+
+      <!-- 3. PLAYING / PAUSED VIEW -->
+      <section id="view-play" class="hidden" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="play-grid">
+          <aside class="player-hud">
+            <div class="hud-top-row">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+                <span id="hud-team-icon"></span>
+                <div style="min-width: 0">
+                  <div style="display: flex; align-items: center; gap: 5px">
+                    <strong id="hud-team-name" style="font-size: 0.96rem">Đội 1</strong>
+                    <span id="hud-team-rank" class="badge">#1</span>
+                  </div>
+                  <div id="hud-role-pill" style="font-size: 0.78rem; font-weight: 900">
+                    Vai: Lái Xe
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 5px">
+                <button id="btn-help-ingame" class="btn btn-ghost btn-sm" title="Xem hướng dẫn">?</button>
+                <button id="btn-toggle-sound-play" class="btn btn-ghost btn-sm" title="Âm thanh"></button>
+                <div id="play-clock" class="timer-pill">05:00</div>
+              </div>
+            </div>
+
+            <div class="convoy-metrics">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px">
+                  <span style="color: var(--ink-muted)">Đoàn xe đội (Hà Nội → Bến Tre)</span>
+                  <strong id="hud-route-pct">0%</strong>
+                </div>
+                <div class="mini-bar">
+                  <div id="hud-route-fill" class="mini-bar-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px">
+                  <span style="color: var(--ink-muted)">Bình xăng chung của đội</span>
+                  <strong id="hud-gas-pct">75%</strong>
+                </div>
+                <div class="mini-bar">
+                  <div id="hud-gas-fill" class="mini-bar-fill" style="width: 75%; background: #16a34a"></div>
+                </div>
+              </div>
+
+              <div id="hud-convoy-state-row" style="display: flex; flex-wrap: wrap; gap: 5px"></div>
+
+              <div style="border-top: 1.5px dashed rgba(30, 27, 24, 0.2); padding-top: 7px">
+                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px">
+                  <span style="color: var(--ink-muted)">Đua Top 5 cá nhân (<span id="hud-fuel">0</span> NL)</span>
+                  <strong id="hud-personal-pct" style="color: #b45309">0%</strong>
+                </div>
+                <div class="mini-bar">
+                  <div id="hud-personal-fill" class="mini-bar-fill" style="width: 0%; background: #f59e0b"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 700">
+              <span id="hud-streak-wrap" style="display: inline-flex; align-items: center; gap: 4px">
+                <span id="hud-streak-icon"></span>
+                <span>Chuỗi đúng: <strong id="hud-streak">0</strong></span>
+              </span>
+              <div style="display: flex; align-items: center; gap: 6px">
+                <div id="energy-cells" class="energy-cells"></div>
+                <strong id="hud-energy">2/6</strong>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 0.75rem; font-weight: 700; color: var(--ink-muted); margin-bottom: 5px">
+                Đồng đội cùng đội:
+              </div>
+              <div id="hud-teammates" class="teammates-mini-list"></div>
+            </div>
+          </aside>
+
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div id="status-strip" class="status-strip"></div>
+
+            <div id="paused-banner" class="card hidden" style="text-align: center; background: #fef3c7">
+              <strong>Host đang tạm dừng đồng hồ</strong>
+              <div style="font-size: 0.84rem; color: var(--ink-muted)">Vui lòng chờ giây lát…</div>
+            </div>
+
+            <div id="question-box" class="card question-box">
+              <div class="question-meta">
+                <span id="q-progress">Vòng 1 • Câu 1/20</span>
+                <span id="surge-badge" class="badge hidden" style="background: #fee2e2; color: #991b1b; border-color: #991b1b">
+                  60s cuối x1.5 điểm!
+                </span>
+              </div>
+              <p id="q-text" class="question-text">Đang tải câu hỏi…</p>
+              <div id="options-grid" class="options-grid"></div>
+              <div id="answer-feedback" class="feedback-banner hidden"></div>
+
+              <div id="fog-banner" class="fog-banner hidden">Màn sương mù! Quẹt tay lau màn hình hoặc nhờ Kỹ Sư gỡ bẫy!</div>
+              <canvas id="fog-canvas" class="fog-overlay hidden"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. FINISHED VIEW -->
+      <section id="view-finish" class="hidden" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="brand-hero">
+          <span class="stamp-pill">Tổng kết chặng đua</span>
+          <h1 id="finish-headline">Hoàn thành nhiệm vụ!</h1>
+          <p id="finish-sub">Nhìn lên màn hình máy chiếu để xem bảng xếp hạng đội &amp; Top 5 về đích sớm nhất!</p>
+        </div>
+
+        <div class="card" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: center">
+          <div style="background: var(--paper); border: 1.5px solid rgba(30,27,24,0.2); padding: 12px; border-radius: 10px">
+            <div style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">Nhiên liệu cá nhân</div>
+            <div id="stat-fuel" style="font-size: 1.5rem; font-weight: 900; color: #b45309">0</div>
+          </div>
+          <div style="background: var(--paper); border: 1.5px solid rgba(30,27,24,0.2); padding: 12px; border-radius: 10px">
+            <div style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">Câu trả lời đúng</div>
+            <div id="stat-correct" style="font-size: 1.5rem; font-weight: 900; color: #15803d">0/0</div>
+          </div>
+          <div style="background: var(--paper); border: 1.5px solid rgba(30,27,24,0.2); padding: 12px; border-radius: 10px">
+            <div style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">Hỗ trợ đồng đội</div>
+            <div id="stat-supplies" style="font-size: 1.45rem; font-weight: 900; color: #0284c7">0</div>
+          </div>
+          <div style="background: var(--paper); border: 1.5px solid rgba(30,27,24,0.2); padding: 12px; border-radius: 10px">
+            <div style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">Cản bước đội khác</div>
+            <div id="stat-traps" style="font-size: 1.45rem; font-weight: 900; color: #dc2626">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong style="display: block; margin-bottom: 8px">Top 5 người về đích sớm nhất</strong>
+          <div id="finish-top5" style="display: flex; flex-direction: column; gap: 7px"></div>
+        </div>
+
+        <div class="card">
+          <strong style="display: block; margin-bottom: 8px">Bảng xếp hạng các đội</strong>
+          <div id="finish-teams" style="display: flex; flex-direction: column; gap: 8px"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Dynamic Role Skill Dock -->
+    <nav id="skill-dock" class="skill-dock hidden"></nav>
+
+    <!-- Quick Help Modal In-Game -->
+    <div id="help-modal" class="modal-backdrop centered hidden">
+      <div class="modal-sheet">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <strong>Hướng dẫn nhanh &amp; Vai trò của bạn</strong>
+          <button id="close-help-modal" class="btn btn-ghost btn-sm">Đóng</button>
+        </div>
+        <div id="help-modal-content" style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem"></div>
+      </div>
+    </div>
+
+    <!-- Switch Team Modal (in Lobby) -->
+    <div id="switch-team-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <strong>Chuyển sang đội khác</strong>
+          <button id="close-switch-modal" class="btn btn-ghost btn-sm">Đóng</button>
+        </div>
+        <div id="switch-team-grid" class="join-team-grid"></div>
+      </div>
+    </div>
+
+    <!-- Target Picker Modal -->
+    <div id="target-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <div>
+            <strong id="modal-skill-title" style="font-size: 1.02rem">Chọn mục tiêu</strong>
+            <div id="modal-skill-desc" style="font-size: 0.8rem; color: var(--ink-muted)"></div>
+          </div>
+          <button id="close-target-modal" class="btn btn-ghost btn-sm">Đóng</button>
+        </div>
+        <button id="quick-top-target-btn" class="btn btn-danger hidden" style="width: 100%">
+          Nhắm nhanh mục tiêu ưu tiên
+        </button>
+        <div id="target-list" class="target-list"></div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/icons.js?v=5"></script>
+    <script src="/js/audio.js?v=5"></script>
+    <script src="/js/play.js?v=5"></script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "vnr-chi-vien-559",
+  "version": "1.0.0",
+  "description": "Game tương tác thuyết trình môn VNR (1954-1960): Chi Viện 559 - Hành Trình Thống Nhất",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "vnr",
+    "fpt",
+    "quiz",
+    "multiplayer",
+    "socketio",
+    "classroom-game"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
