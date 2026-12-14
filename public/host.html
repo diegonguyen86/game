@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hành Trình Chi Viện 559 - Bảng Điều Khiển Host</title>
-    <link rel="stylesheet" href="/css/style.css?v=6" />
+    <link rel="stylesheet" href="/css/style.css?v=7" />
   </head>
   <body class="host-body">
     <div id="toast-container" class="toast-container"></div>
@@ -41,7 +41,7 @@
           <button id="btn-host-bgm" class="btn btn-ghost btn-sm">Nhạc nền: Bật</button>
           <button id="btn-pause" class="btn btn-ghost btn-sm hidden">Tạm dừng</button>
           <button id="btn-resume" class="btn btn-success btn-sm hidden">Tiếp tục</button>
-          <button id="btn-finish-early" class="btn btn-danger btn-sm hidden">Kết thúc</button>
+          <button id="btn-finish-early" class="btn btn-danger btn-sm hidden">Kết thúc sớm</button>
           <button id="btn-reset-lobby" class="btn btn-primary btn-sm hidden">Ván mới</button>
         </div>
       </header>
@@ -129,8 +129,6 @@
 
             <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
               <button id="btn-rebalance" class="btn btn-ghost btn-sm">Cân bằng đều</button>
-              <button id="btn-add-bots" class="btn btn-ghost btn-sm">+10 Bot test</button>
-              <button id="btn-clear-bots" class="btn btn-ghost btn-sm">Xóa Bot</button>
               <button id="btn-start-game" class="btn btn-primary">BẮT ĐẦU CHẶNG ĐUA</button>
             </div>
           </div>
@@ -342,9 +340,23 @@
       </div>
     </div>
 
+    <!-- Early Finish Confirm Modal -->
+    <div id="finish-early-modal" class="modal-backdrop centered hidden">
+      <div class="modal-sheet" style="max-width: 400px">
+        <strong style="font-size: 1.05rem">Kết thúc sớm chặng đua?</strong>
+        <p style="margin: 0; font-size: 0.88rem; color: #b5c7c2">
+          Hệ thống sẽ dừng đồng hồ ngay và chốt bảng xếp hạng các đội cùng Top 5 về đích sớm nhất theo điểm hiện tại.
+        </p>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px">
+          <button id="cancel-finish-early" class="btn btn-ghost btn-sm">Chơi tiếp</button>
+          <button id="confirm-finish-early" class="btn btn-danger btn-sm">Kết thúc sớm ngay</button>
+        </div>
+      </div>
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/icons.js?v=6"></script>
-    <script src="/js/audio.js?v=6"></script>
-    <script src="/js/host.js?v=6"></script>
+    <script src="/js/icons.js?v=7"></script>
+    <script src="/js/audio.js?v=7"></script>
+    <script src="/js/host.js?v=7"></script>
   </body>
 </html>

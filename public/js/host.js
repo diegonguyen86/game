@@ -54,6 +54,7 @@
   const playerManageModal = document.getElementById("player-manage-modal");
   const renameTeamModal = document.getElementById("rename-team-modal");
   const renameTeamInput = document.getElementById("rename-team-input");
+  const finishEarlyModal = document.getElementById("finish-early-modal");
 
   document.getElementById("brand-icon-slot").innerHTML = window.svgIcon("flag", { size: 20, color: "#fff" });
   updateSoundButtonLabels();
@@ -244,14 +245,6 @@
     socket.emit("host:rebalance", { autoFitCount: false });
   });
 
-  document.getElementById("btn-add-bots").addEventListener("click", () => {
-    socket.emit("host:add-bots", { count: 10 });
-  });
-
-  document.getElementById("btn-clear-bots").addEventListener("click", () => {
-    socket.emit("host:clear-bots");
-  });
-
   document.getElementById("btn-start-game").addEventListener("click", () => {
     window.soundFX.ensureCtx();
     window.soundFX.playClick();
@@ -270,7 +263,14 @@
     socket.emit("host:resume");
   });
   btnFinishEarly.addEventListener("click", () => {
-    if (confirm("Kết thúc chặng đua ngay bây giờ?")) socket.emit("host:finish");
+    finishEarlyModal.classList.remove("hidden");
+  });
+  document.getElementById("cancel-finish-early").addEventListener("click", () => {
+    finishEarlyModal.classList.add("hidden");
+  });
+  document.getElementById("confirm-finish-early").addEventListener("click", () => {
+    finishEarlyModal.classList.add("hidden");
+    socket.emit("host:finish");
   });
   btnResetLobby.addEventListener("click", () => {
     window.soundFX.stopBgm();
@@ -351,9 +351,15 @@
 
     hostClock.classList.toggle("surge", snap.isFinalSurge);
 
-    if (snap.phase === "lobby") renderLobby(snap);
-    else if (snap.phase === "playing" || snap.phase === "paused") renderRace(snap);
-    else if (snap.phase === "finished") renderFinish(snap);
+    if (snap.phase === "lobby") {
+      finishEarlyModal.classList.add("hidden");
+      renderLobby(snap);
+    } else if (snap.phase === "playing" || snap.phase === "paused") {
+      renderRace(snap);
+    } else if (snap.phase === "finished") {
+      finishEarlyModal.classList.add("hidden");
+      renderFinish(snap);
+    }
   }
 
   function renderLobby(snap) {
@@ -391,7 +397,7 @@
             ? members
                 .map(
                   (m) =>
-                    `<button class="player-chip ${m.connected || m.isBot ? "" : "offline"}" data-pid="${escapeHtml(
+                    `<button class="player-chip ${m.connected ? "" : "offline"}" data-pid="${escapeHtml(
                       m.id
                     )}">${window.svgIcon(m.roleIconKey, { size: 12, color: m.roleColor })} ${escapeHtml(
                       m.name

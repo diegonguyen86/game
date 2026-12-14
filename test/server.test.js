@@ -19,6 +19,7 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
   const hostSocket = Client(baseUrl);
   const p1Socket = Client(baseUrl);
   const p2Socket = Client(baseUrl);
+  const p3Socket = Client(baseUrl);
 
   try {
     const previewPromise = new Promise((resolve) => {
@@ -28,7 +29,8 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     await Promise.all([
       new Promise((r) => hostSocket.on("connect", r)),
       new Promise((r) => p1Socket.on("connect", r)),
-      new Promise((r) => p2Socket.on("connect", r))
+      new Promise((r) => p2Socket.on("connect", r)),
+      new Promise((r) => p3Socket.on("connect", r))
     ]);
 
     const preview = await previewPromise;
@@ -82,13 +84,13 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     assert.equal(join1.state.me.roleId, "driver");
     assert.equal(join2.state.me.roleId, "supply");
 
-    // p2 đổi sang Truyền Tin để lát soi 50/50 cho p1, còn Host thêm bot để có ít nhất 2 phe thi đấu
+    // p2 đổi sang Truyền Tin để lát soi 50/50 cho p1; p3 vào team1 để có ít nhất 2 đội thi đấu
     const roleSwitch = await emitAck(p2Socket, "player:select-role", { roleId: "comms" });
     assert.equal(roleSwitch.ok, true);
     assert.equal(roleSwitch.state.me.roleId, "comms");
 
-    // Thêm 2 bot ở phe khác để bắt đầu đua
-    await emitAck(hostSocket, "host:add-bots", { count: 4 });
+    const join3 = await emitAck(p3Socket, "player:join", { name: "Lê Văn C", teamId: team1 });
+    assert.equal(join3.ok, true);
     assert.equal((await emitAck(hostSocket, "host:start")).ok, true);
 
     const sync1 = await emitAck(p1Socket, "player:sync");
@@ -128,6 +130,7 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     hostSocket.disconnect();
     p1Socket.disconnect();
     p2Socket.disconnect();
+    p3Socket.disconnect();
     await appSrv.close();
   }
 });

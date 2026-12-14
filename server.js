@@ -216,20 +216,6 @@ function createAppServer({
       if (typeof cb === "function") cb(res);
     });
 
-    socket.on("host:add-bots", ({ count } = {}, cb) => {
-      if (!requireHost(cb)) return;
-      const res = game.addDemoBots(count || 10);
-      if (res.ok) broadcastAllStates();
-      if (typeof cb === "function") cb(res);
-    });
-
-    socket.on("host:clear-bots", (_payload, cb) => {
-      if (!requireHost(cb)) return;
-      const res = game.clearDemoBots();
-      if (res.ok) broadcastAllStates();
-      if (typeof cb === "function") cb(res);
-    });
-
     socket.on("host:start", (_payload, cb) => {
       if (!requireHost(cb)) return;
       const res = game.startGame();

@@ -24,7 +24,7 @@ node server.js
 
 - Màn hình máy chiếu (Host): `http://localhost:3000/host` (không gắn `?pin=` lên URL — nhập PIN ẩn dấu sao trong ô khóa!)
 - Màn hình người chơi (Player): `http://localhost:3000/`
-- Trong sảnh Host có nút **`+10 Bot test`** để bạn thử nghiệm đội hình nhiều đội và xem bản đồ chạy đua 5 phút ngay trên laptop.
+- Khi đang chơi, Host có nút **`Kết thúc sớm`** (kèm xác nhận gọn) và trò chơi cũng **tự động kết thúc** ngay khi tất cả các đội tham gia đều về đích 100%.
 
 ---
 

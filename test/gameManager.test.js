@@ -164,3 +164,38 @@ test("Top 5 người về đích sớm nhất xếp đúng theo thời gian cán
   assert.equal(top5[0].finishElapsedMs, 40_000);
   assert.equal(top5[1].finishElapsedMs, 75_000);
 });
+
+test("tự động kết thúc ván ngay khi tất cả các đội có thành viên đều đạt 100%", () => {
+  let fakeNow = 3_000_000;
+  const gm = new GameManager({ nowFn: () => fakeNow });
+  gm.setSettings({ teamCount: 4, maxPerTeam: 5, joinMode: "choice" });
+
+  // Chỉ 2 đội có người tham gia (2 đội kia trống không chặn auto-finish)
+  const pA = gm.joinPlayer({ name: "Đội 1 TV", teamId: gm.teams[0].id, socketId: "s1" }).player;
+  const pB = gm.joinPlayer({ name: "Đội 2 TV", teamId: gm.teams[1].id, socketId: "s2" }).player;
+  assert.equal(gm.startGame().ok, true);
+
+  // Đẩy pA lên sát đích -> trả lời đúng cho Đội 1 cán đích 100% trước (vẫn còn Đội 2 nên game tiếp tục)
+  pA.fuel = 760;
+  fakeNow += 20_000;
+  const qA = gm.getCurrentQuestionForPlayer(pA.id);
+  gm.submitAnswer({
+    playerId: pA.id,
+    turnId: qA.turnId,
+    selectedIndex: QUESTIONS.find((q) => q.id === qA.id).correctIndex
+  });
+  assert.equal(gm.teams[0].progress, 100);
+  assert.equal(gm.phase, "playing");
+
+  // Đẩy pB lên sát đích -> trả lời đúng cho Đội 2 cũng đạt 100% -> tự động chuyển phase = 'finished'
+  pB.fuel = 760;
+  fakeNow += 15_000;
+  const qB = gm.getCurrentQuestionForPlayer(pB.id);
+  gm.submitAnswer({
+    playerId: pB.id,
+    turnId: qB.turnId,
+    selectedIndex: QUESTIONS.find((q) => q.id === qB.id).correctIndex
+  });
+  assert.equal(gm.teams[1].progress, 100);
+  assert.equal(gm.phase, "finished");
+});

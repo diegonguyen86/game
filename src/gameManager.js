@@ -487,11 +487,11 @@ class GameManager {
       return { ok: false, error: "Trận đấu đã bắt đầu rồi." };
     }
     if (this.players.size < 2) {
-      return { ok: false, error: "Cần ít nhất 2 người chơi (hoặc bấm +Bot test) để bắt đầu." };
+      return { ok: false, error: "Cần ít nhất 2 người chơi để bắt đầu." };
     }
     const activeTeamsCount = this.teams.filter((t) => this.getTeamMemberCount(t.id) > 0).length;
     if (activeTeamsCount < 2) {
-      return { ok: false, error: "Cần ít nhất 2 phe có thành viên để đua với nhau!" };
+      return { ok: false, error: "Cần ít nhất 2 đội có thành viên để đua với nhau!" };
     }
 
     const now = this.now();
@@ -563,8 +563,10 @@ class GameManager {
       kind: "system",
       iconKey: "trophy",
       text:
-        reason === "manual"
-          ? `Host kết thúc trận đấu! ${leader ? `${leader.name} dẫn đầu!` : ""}`
+        reason === "all_finished"
+          ? `Tất cả các đội đã về đích Bến Tre! ${leader ? `${leader.name} giành hạng nhất!` : ""}`
+          : reason === "manual"
+          ? `Host kết thúc sớm! ${leader ? `${leader.name} dẫn đầu!` : ""}`
           : `Hết giờ! ${leader ? `${leader.name} giành chiến thắng!` : ""}`
     });
     return { ok: true };
@@ -1258,6 +1260,14 @@ class GameManager {
       team.isBoosted = st.boostUntil > now || st.surgeUntil > now || st.gas >= 75;
       team.finishedAt = st.finishedAt;
       team.finishElapsedMs = st.finishElapsedMs;
+    }
+
+    // Nếu tất cả các đội đang tham gia đều đã về đích 100% -> tự động kết thúc ván
+    if (this.phase === "playing") {
+      const activeTeams = this.teams.filter((t) => t.memberCount > 0);
+      if (activeTeams.length > 0 && activeTeams.every((t) => t.finishedAt !== null)) {
+        this.finishGame("all_finished");
+      }
     }
   }
 
