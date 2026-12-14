@@ -40,9 +40,10 @@
   const btnHostSound = document.getElementById("btn-host-sound");
   const btnHostBgm = document.getElementById("btn-host-bgm");
 
+  const FIXED_JOIN_URL = "https://vnr-chi-vien-559.onrender.com/";
+
   const qrImg = document.getElementById("qr-img");
-  const joinUrlInput = document.getElementById("join-url-input");
-  const lanUrlChips = document.getElementById("lan-url-chips");
+  const fixedJoinUrlEl = document.getElementById("fixed-join-url");
 
   const stepperTeamCount = document.getElementById("stepper-team-count");
   const btnTeamMinus = document.getElementById("btn-team-minus");
@@ -133,46 +134,10 @@
     applyHostState(snap);
   });
 
-  async function initJoinUrlAndQr() {
-    const defaultJoinUrl = `${window.location.origin}/`;
-    if (!joinUrlInput.value) {
-      joinUrlInput.value = defaultJoinUrl;
-    }
-    updateQr(joinUrlInput.value);
-
-    try {
-      const resp = await fetch(`/api/network-info?pin=${encodeURIComponent(state.pin)}`);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      const urls = [defaultJoinUrl];
-      (data.lanIps || []).forEach((ip) => {
-        const lanUrl = `${window.location.protocol}//${ip}:${data.port}/`;
-        if (!urls.includes(lanUrl)) urls.push(lanUrl);
-      });
-      lanUrlChips.innerHTML = urls
-        .map(
-          (u) =>
-            `<button class="btn btn-ghost btn-sm lan-pill" data-url="${escapeHtml(u)}">${escapeHtml(
-              u.replace(/^https?:\/\//, "")
-            )}</button>`
-        )
-        .join("");
-      lanUrlChips.querySelectorAll(".lan-pill").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          joinUrlInput.value = btn.dataset.url;
-          updateQr(btn.dataset.url);
-        });
-      });
-    } catch {
-      // ignore
-    }
+  function initJoinUrlAndQr() {
+    fixedJoinUrlEl.textContent = "vnr-chi-vien-559.onrender.com";
+    updateQr(FIXED_JOIN_URL);
   }
-
-  let qrDebounce = null;
-  joinUrlInput.addEventListener("input", () => {
-    clearTimeout(qrDebounce);
-    qrDebounce = setTimeout(() => updateQr(joinUrlInput.value.trim()), 250);
-  });
 
   async function updateQr(url) {
     if (!url) return;
@@ -188,7 +153,7 @@
 
   document.getElementById("btn-copy-url").addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(joinUrlInput.value);
+      await navigator.clipboard.writeText(FIXED_JOIN_URL);
       const btn = document.getElementById("btn-copy-url");
       btn.textContent = "Đã copy!";
       setTimeout(() => (btn.textContent = "Copy"), 1400);

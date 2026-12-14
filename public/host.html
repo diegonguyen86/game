@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hành Trình Chi Viện 559 - Bảng Điều Khiển Host</title>
-    <link rel="stylesheet" href="/css/style.css?v=7" />
+    <link rel="stylesheet" href="/css/style.css?v=8" />
   </head>
   <body class="host-body">
     <div id="toast-container" class="toast-container"></div>
@@ -53,15 +53,27 @@
           <div class="qr-frame">
             <img id="qr-img" alt="QR Code tham gia phòng" />
           </div>
-          <div style="width: 100%; text-align: left">
-            <label for="join-url-input" style="font-size: 0.78rem; color: #b5c7c2">
-              Link vào game (tự đổi QR nếu dán link Tunnel/Web):
-            </label>
-            <div style="display: flex; gap: 6px; margin-top: 4px">
-              <input id="join-url-input" class="input" style="padding: 7px 10px; font-size: 0.84rem" />
-              <button id="btn-copy-url" class="btn btn-ghost btn-sm">Copy</button>
-            </div>
-            <div id="lan-url-chips" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"></div>
+          <div
+            style="
+              width: 100%;
+              padding: 8px 10px;
+              border-radius: 10px;
+              background: #13221f;
+              border: 1.5px solid #0d1614;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              font-size: 0.84rem;
+            "
+          >
+            <span
+              id="fixed-join-url"
+              style="font-weight: 800; color: #fde68a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
+            >
+              vnr-chi-vien-559.onrender.com
+            </span>
+            <button id="btn-copy-url" class="btn btn-ghost btn-sm">Copy</button>
           </div>
           <div
             style="
@@ -355,8 +367,8 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/icons.js?v=7"></script>
-    <script src="/js/audio.js?v=7"></script>
-    <script src="/js/host.js?v=7"></script>
+    <script src="/js/icons.js?v=8"></script>
+    <script src="/js/audio.js?v=8"></script>
+    <script src="/js/host.js?v=8"></script>
   </body>
 </html>

@@ -90,16 +90,6 @@ function createAppServer({
     }
   });
 
-  app.get("/api/network-info", (req, res) => {
-    const pin = String(req.headers["x-host-pin"] || req.query.pin || "");
-    if (pin !== String(hostPin)) {
-      return res.status(403).json({ error: "Sai mã PIN Host." });
-    }
-    const addr = server.address();
-    const port = typeof addr === "object" && addr ? addr.port : 3000;
-    res.json({ port, lanIps: getLanAddresses() });
-  });
-
   function broadcastAllStates({ includeQuestions = false } = {}) {
     io.to("host-room").emit("host:state", game.getHostSnapshot());
     io.emit("lobby:preview", game.getLobbyPreview());
