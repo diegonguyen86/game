@@ -200,14 +200,18 @@
     joinRolesPreview.innerHTML = preview.roleOrder
       .map((rId) => {
         const r = preview.roles[rId];
+        const tagStyle = r.required
+          ? "background:#dcfce7; color:#14532d; border-color:#166534"
+          : "background:var(--paper-inset); color:var(--ink-muted)";
         return `
           <div class="role-mini-item" style="border-left-color:${r.color}">
             <span style="width:24px; height:24px; border-radius:7px; background:${r.color}; border:1.5px solid #1e1b18; display:grid; place-items:center; flex-shrink:0">
               ${window.svgIcon(r.iconKey, { size: 14, color: "#fff" })}
             </span>
             <div>
-              <strong>${escapeHtml(r.name)} (${escapeHtml(r.badge)}):</strong>
-              <span style="color:var(--ink-muted)">${escapeHtml(r.summary)}</span>
+              <strong>${escapeHtml(r.name)}</strong>
+              <span class="badge" style="font-size:0.68rem; padding:1px 7px; ${tagStyle}">${escapeHtml(r.badge)}</span>
+              <div style="color:var(--ink-muted); margin-top:2px">${escapeHtml(r.summary)}</div>
             </div>
           </div>
         `;
@@ -439,19 +443,42 @@
       cfg.maxPerTeam > 0 ? `${totalInTeam}/${cfg.maxPerTeam} thành viên` : `${totalInTeam} thành viên`;
 
     const roleOrder = snap.roleOrder || [];
+    const requiredRoles = snap.requiredRoles || [];
     const roles = snap.roles || {};
+    const otherHeldRoles = new Set(teammates.map((m) => m.roleId));
+    const othersCoverAllRequired = requiredRoles.every((rId) => otherHeldRoles.has(rId));
+
     lobbyRoleGrid.innerHTML = roleOrder
       .map((rId) => {
         const r = roles[rId];
         const isMine = me.roleId === rId;
         const holder = teammates.find((m) => m.roleId === rId);
         const lockedByMate = Boolean(holder) && totalInTeam <= 5;
+        const lockedOptional = !r.required && !isMine && !othersCoverAllRequired;
+        const disabled = lockedByMate || lockedOptional;
+        const badgeStyle = r.required
+          ? "background:#dcfce7; color:#14532d; border-color:#166534"
+          : "background:var(--paper-inset); color:var(--ink-muted)";
+
+        let subText = "Còn trống — Chọn ngay";
+        let subColor = "var(--ink-muted)";
+        if (isMine) {
+          subText = "Bạn đang giữ vai này";
+          subColor = "#92400e";
+        } else if (holder) {
+          subText = `Đã có ${holder.name}`;
+          subColor = "#b91c1c";
+        } else if (lockedOptional) {
+          subText = "Dành cho người 5 (cần đủ 4 vai bắt buộc trước)";
+          subColor = "var(--ink-muted)";
+        }
+
         return `
           <button
             type="button"
             class="role-pick-card ${isMine ? "selected" : ""}"
             data-pick-role="${escapeHtml(rId)}"
-            ${lockedByMate ? "disabled" : ""}
+            ${disabled ? "disabled" : ""}
           >
             <div style="display:flex; align-items:center; justify-content:space-between; gap:4px">
               <span style="display:inline-flex; align-items:center; gap:5px; font-weight:900; font-size:0.86rem">
@@ -460,10 +487,10 @@
                 </span>
                 <span>${escapeHtml(r.name)}</span>
               </span>
-              <span class="badge" style="font-size:0.68rem">${escapeHtml(r.badge)}</span>
+              <span class="badge" style="font-size:0.65rem; ${badgeStyle}">${escapeHtml(r.required ? "Bắt buộc" : "Tùy chọn")}</span>
             </div>
-            <div style="font-size:0.74rem; font-weight:700; color:${isMine ? "#92400e" : lockedByMate ? "#b91c1c" : "var(--ink-muted)"}">
-              ${isMine ? "Bạn đang giữ vai này" : holder ? `Đã có ${escapeHtml(holder.name)}` : "Còn trống — Chọn ngay"}
+            <div style="font-size:0.74rem; font-weight:700; color:${subColor}">
+              ${escapeHtml(subText)}
             </div>
           </button>
         `;

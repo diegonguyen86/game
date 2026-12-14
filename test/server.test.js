@@ -20,6 +20,9 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
   const p1Socket = Client(baseUrl);
   const p2Socket = Client(baseUrl);
   const p3Socket = Client(baseUrl);
+  const p4Socket = Client(baseUrl);
+  const p5Socket = Client(baseUrl);
+  const enemySocket = Client(baseUrl);
 
   try {
     const previewPromise = new Promise((resolve) => {
@@ -30,7 +33,10 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
       new Promise((r) => hostSocket.on("connect", r)),
       new Promise((r) => p1Socket.on("connect", r)),
       new Promise((r) => p2Socket.on("connect", r)),
-      new Promise((r) => p3Socket.on("connect", r))
+      new Promise((r) => p3Socket.on("connect", r)),
+      new Promise((r) => p4Socket.on("connect", r)),
+      new Promise((r) => p5Socket.on("connect", r)),
+      new Promise((r) => enemySocket.on("connect", r))
     ]);
 
     const preview = await previewPromise;
@@ -74,7 +80,7 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
       assert.equal(r.status, 200, `Route ${route} phải trả về 200`);
     }
 
-    // 3. 2 sinh viên vào cùng phe, p1 giữ Lái Xe, p2 giữ Kỹ Sư hoặc chọn sang Truyền Tin
+    // 3. Cho 5 sinh viên vào đội 1: 4 người đầu nhận 4 vai bắt buộc, người 5 nhận Truyền Tin (tùy chọn)
     const team0 = preview.teams[0].id;
     const team1 = preview.teams[1].id;
     const join1 = await emitAck(p1Socket, "player:join", { name: "Nguyễn Văn A", teamId: team0 });
@@ -84,13 +90,20 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     assert.equal(join1.state.me.roleId, "driver");
     assert.equal(join2.state.me.roleId, "supply");
 
-    // p2 đổi sang Truyền Tin để lát soi 50/50 cho p1; p3 vào team1 để có ít nhất 2 đội thi đấu
-    const roleSwitch = await emitAck(p2Socket, "player:select-role", { roleId: "comms" });
-    assert.equal(roleSwitch.ok, true);
-    assert.equal(roleSwitch.state.me.roleId, "comms");
+    // Khi mới có 2 người chưa đủ 4 vai bắt buộc, đổi sang Truyền Tin bị chặn, còn đổi sang Kỹ Sư (bắt buộc trống) được phép
+    assert.equal((await emitAck(p2Socket, "player:select-role", { roleId: "comms" })).ok, false);
+    assert.equal((await emitAck(p2Socket, "player:select-role", { roleId: "engineer" })).ok, true);
+    assert.equal((await emitAck(p2Socket, "player:select-role", { roleId: "supply" })).ok, true);
 
-    const join3 = await emitAck(p3Socket, "player:join", { name: "Lê Văn C", teamId: team1 });
-    assert.equal(join3.ok, true);
+    const join3 = await emitAck(p3Socket, "player:join", { name: "Phạm C", teamId: team0 });
+    const join4 = await emitAck(p4Socket, "player:join", { name: "Hoàng D", teamId: team0 });
+    const join5 = await emitAck(p5Socket, "player:join", { name: "Vũ E", teamId: team0 });
+    assert.equal(join3.state.me.roleId, "engineer");
+    assert.equal(join4.state.me.roleId, "saboteur");
+    assert.equal(join5.state.me.roleId, "comms");
+
+    const joinEnemy = await emitAck(enemySocket, "player:join", { name: "Lê Văn F", teamId: team1 });
+    assert.equal(joinEnemy.ok, true);
     assert.equal((await emitAck(hostSocket, "host:start")).ok, true);
 
     const sync1 = await emitAck(p1Socket, "player:sync");
@@ -100,11 +113,11 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     assert.equal(sync1.state.question.correctIndex, undefined);
     assert.equal(sync1.state.question.note, undefined);
 
-    // 4. p2 (Truyền Tin) soi 50/50 cho p1 (Lái Xe) -> p1 nhận notification + eliminatedIndices
+    // 4. p5 (Truyền Tin) soi 50/50 cho p1 (Lái Xe) -> p1 nhận notification + eliminatedIndices
     const p1Notified = new Promise((resolve) => {
       p1Socket.once("player:notification", (note) => resolve(note));
     });
-    const hintRes = await emitAck(p2Socket, "player:use-skill", {
+    const hintRes = await emitAck(p5Socket, "player:use-skill", {
       skillId: "hint5050",
       targetId: join1.playerId
     });
@@ -134,6 +147,9 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     p1Socket.disconnect();
     p2Socket.disconnect();
     p3Socket.disconnect();
+    p4Socket.disconnect();
+    p5Socket.disconnect();
+    enemySocket.disconnect();
     await appSrv.close();
   }
 });

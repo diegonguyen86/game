@@ -1,5 +1,5 @@
 const { QUESTIONS } = require("./questions");
-const { ROLES, ROLE_ORDER, SKILLS } = require("./roles");
+const { ROLES, ROLE_ORDER, REQUIRED_ROLES, OPTIONAL_ROLES, SKILLS } = require("./roles");
 const {
   MIN_TEAMS,
   MAX_TEAMS,
@@ -124,12 +124,52 @@ class GameManager {
         taken.add(p.roleId);
       }
     }
-    for (const roleId of ROLE_ORDER) {
+    // Ưu tiên lấp đủ 4 vai bắt buộc trước khi cấp vai tùy chọn (người thứ 5)
+    for (const roleId of REQUIRED_ROLES) {
       if (!taken.has(roleId)) return roleId;
     }
-    // Nếu phe > 5 người (chế độ không giới hạn), xoay vòng vai trò
+    for (const roleId of OPTIONAL_ROLES) {
+      if (!taken.has(roleId)) return roleId;
+    }
     const count = this.getTeamMemberCount(teamId);
-    return ROLE_ORDER[count % ROLE_ORDER.length];
+    return REQUIRED_ROLES[count % REQUIRED_ROLES.length];
+  }
+
+  getMissingRequiredRoles(teamId) {
+    const members = Array.from(this.players.values()).filter((p) => p.teamId === teamId);
+    if (members.length === 0) return [];
+    const held = new Set(members.map((m) => m.roleId));
+    return REQUIRED_ROLES.filter((roleId) => !held.has(roleId));
+  }
+
+  /**
+   * Tự động bù vai bắt buộc còn thiếu nếu trong đội có người đang giữ vai tùy chọn hoặc trùng vai.
+   */
+  normalizeTeamRoles(teamId) {
+    if (this.phase !== "lobby") return;
+    const members = Array.from(this.players.values()).filter((p) => p.teamId === teamId);
+    if (members.length === 0) return;
+
+    const missing = this.getMissingRequiredRoles(teamId);
+    if (missing.length === 0) return;
+
+    const seenRequired = new Set();
+    const reassignable = [];
+    for (const m of members) {
+      if (!ROLES[m.roleId]?.required) {
+        reassignable.push(m);
+      } else if (seenRequired.has(m.roleId)) {
+        reassignable.push(m);
+      } else {
+        seenRequired.add(m.roleId);
+      }
+    }
+
+    for (const roleId of missing) {
+      const candidate = reassignable.shift();
+      if (!candidate) break;
+      candidate.roleId = roleId;
+    }
   }
 
   setSettings({ durationSec, teamCount, maxPerTeam, joinMode } = {}) {
@@ -224,8 +264,10 @@ class GameManager {
     if (!player || !team) {
       return { ok: false, error: "Không tìm thấy người chơi hoặc phe." };
     }
+    const oldTeamId = player.teamId;
     player.teamId = team.id;
     player.roleId = this.pickNextRoleForTeam(team.id);
+    if (oldTeamId) this.normalizeTeamRoles(oldTeamId);
     this.recalculateTeams();
     return { ok: true };
   }
@@ -249,8 +291,10 @@ class GameManager {
     if (limit > 0 && this.getTeamMemberCount(targetTeamId) >= limit) {
       return { ok: false, error: `${team.name} đã đủ ${limit}/${limit} người rồi!` };
     }
+    const oldTeamId = player.teamId;
     player.teamId = targetTeamId;
     player.roleId = this.pickNextRoleForTeam(targetTeamId);
+    if (oldTeamId) this.normalizeTeamRoles(oldTeamId);
     this.recalculateTeams();
     return { ok: true };
   }
@@ -268,12 +312,26 @@ class GameManager {
     }
     if (player.roleId === roleId) return { ok: true };
 
-    const holder = Array.from(this.players.values()).find(
-      (p) => p.id !== player.id && p.teamId === player.teamId && p.roleId === roleId
-    );
-    if (holder && this.getTeamMemberCount(player.teamId) <= 5) {
+    const teamMembers = Array.from(this.players.values()).filter((p) => p.teamId === player.teamId);
+    const otherMembers = teamMembers.filter((p) => p.id !== player.id);
+
+    // Nếu chọn vai Tùy chọn (Truyền Tin), bắt buộc các đồng đội khác đã phủ đủ 4 vai bắt buộc
+    if (!ROLES[roleId].required) {
+      const otherHeld = new Set(otherMembers.map((p) => p.roleId));
+      const missing = REQUIRED_ROLES.filter((r) => !otherHeld.has(r));
+      if (missing.length > 0) {
+        return {
+          ok: false,
+          error: `Đội cần đủ 4 vai bắt buộc trước khi chọn ${ROLES[roleId].name} (còn thiếu ${missing
+            .map((r) => ROLES[r].name)
+            .join(", ")})!`
+        };
+      }
+    }
+
+    const holder = otherMembers.find((p) => p.roleId === roleId);
+    if (holder && teamMembers.length <= 5) {
       if (holder.isBot) {
-        // Đổi vai với Bot dễ dàng
         holder.roleId = player.roleId;
       } else {
         return { ok: false, error: `Vai ${ROLES[roleId].name} đã có ${holder.name} đảm nhận!` };
@@ -288,7 +346,9 @@ class GameManager {
   kickPlayer(playerId) {
     const player = this.players.get(playerId);
     if (!player) return { ok: false, error: "Không tìm thấy người chơi." };
+    const oldTeamId = player.teamId;
     this.players.delete(playerId);
+    if (oldTeamId) this.normalizeTeamRoles(oldTeamId);
     this.recalculateTeams();
     return { ok: true, removedName: player.name };
   }
@@ -429,6 +489,9 @@ class GameManager {
       player.roleId = this.pickNextRoleForTeam(assignedTeamId);
     }
     this.players.set(player.id, player);
+    if (this.phase === "lobby") {
+      this.normalizeTeamRoles(assignedTeamId);
+    }
 
     this.recalculateTeams();
     return { ok: true, player, reconnected: false };
@@ -489,10 +552,24 @@ class GameManager {
     if (this.players.size < 2) {
       return { ok: false, error: "Cần ít nhất 2 người chơi để bắt đầu." };
     }
-    const activeTeamsCount = this.teams.filter((t) => this.getTeamMemberCount(t.id) > 0).length;
-    if (activeTeamsCount < 2) {
+    const activeTeams = this.teams.filter((t) => this.getTeamMemberCount(t.id) > 0);
+    if (activeTeams.length < 2) {
       return { ok: false, error: "Cần ít nhất 2 đội có thành viên để đua với nhau!" };
     }
+
+    // Tự chuẩn hóa vai trò để ưu tiên đủ 4 vai bắt buộc, và chặn nếu đội >= 4 người vẫn thiếu vai bắt buộc
+    for (const t of activeTeams) {
+      this.normalizeTeamRoles(t.id);
+      const count = this.getTeamMemberCount(t.id);
+      const missing = this.getMissingRequiredRoles(t.id);
+      if (count >= REQUIRED_ROLES.length && missing.length > 0) {
+        return {
+          ok: false,
+          error: `${t.name} chưa đủ 4 vai bắt buộc (thiếu: ${missing.map((r) => ROLES[r].name).join(", ")})!`
+        };
+      }
+    }
+    const activeTeamsCount = activeTeams.length;
 
     const now = this.now();
     this.phase = "playing";
@@ -1251,6 +1328,8 @@ class GameManager {
 
       team.memberIds = members.map((m) => m.id);
       team.memberCount = count;
+      team.missingRequiredRoles = this.getMissingRequiredRoles(team.id);
+      team.hasAllRequiredRoles = count === 0 ? true : team.missingRequiredRoles.length === 0;
       team.rawFuel = rawFuel;
       team.normalizedFuel = normalizedFuel;
       team.progress = progress;
@@ -1437,6 +1516,8 @@ class GameManager {
       teamConfig: this.teamConfig,
       roles: ROLES,
       roleOrder: ROLE_ORDER,
+      requiredRoles: REQUIRED_ROLES,
+      optionalRoles: OPTIONAL_ROLES,
       teams: this.teams.map((t) => ({
         id: t.id,
         name: t.name,
@@ -1485,6 +1566,8 @@ class GameManager {
       isFinalSurge: this.isFinalSurge(),
       serverNow: now,
       teamConfig: this.teamConfig,
+      roles: ROLES,
+      requiredRoles: REQUIRED_ROLES,
       teams: this.teams,
       rankedTeams: this.getRankedTeams(),
       players: playersList,
@@ -1554,6 +1637,8 @@ class GameManager {
       teamConfig: this.teamConfig,
       roles: ROLES,
       roleOrder: ROLE_ORDER,
+      requiredRoles: REQUIRED_ROLES,
+      optionalRoles: OPTIONAL_ROLES,
       availableTeams: this.teams.map((t) => ({
         id: t.id,
         name: t.name,
@@ -1610,6 +1695,8 @@ module.exports = {
   GameManager,
   ROLES,
   ROLE_ORDER,
+  REQUIRED_ROLES,
+  OPTIONAL_ROLES,
   SKILLS,
   DEFAULT_DURATION_SEC,
   TARGET_NORMALIZED_FUEL,

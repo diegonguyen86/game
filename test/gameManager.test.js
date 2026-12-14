@@ -40,19 +40,31 @@ test("tùy chỉnh số phe (2-10), giới hạn 4-5 người/phe, tự chọn p
     assert.equal(res.ok, true);
     members.push(res.player);
   }
-  // 4 người vào cùng phe tự động nhận 4 vai khác nhau: driver, supply, engineer, saboteur
+  // 4 người vào cùng phe tự động nhận 4 vai bắt buộc: driver, supply, engineer, saboteur
   assert.deepEqual(
     members.map((m) => m.roleId),
     ["driver", "supply", "engineer", "saboteur"]
   );
+  assert.equal(gm.teams[2].hasAllRequiredRoles, true);
 
-  // Đổi vai cho TV 1 sang comms (đang trống) -> thành công; sang supply (đang có TV 2 giữ) -> từ chối
+  // Trong đội 4 người, KHÔNG được bỏ vai bắt buộc để nhảy sang vai tùy chọn comms
   assert.equal(gm.selectPlayerRole(members[0].id, "supply").ok, false);
-  assert.equal(gm.selectPlayerRole(members[0].id, "comms").ok, true);
-  assert.equal(members[0].roleId, "comms");
+  assert.equal(gm.selectPlayerRole(members[0].id, "comms").ok, false);
 
-  // Người thứ 5 vào phe đã đủ 4/4 -> bị từ chối
-  assert.equal(gm.joinPlayer({ name: "TV 5", teamId: chosenTeamId, socketId: "s-5" }).ok, false);
+  // Mở giới hạn 5 người/đội -> người thứ 5 tự nhận vai tùy chọn comms
+  gm.setSettings({ maxPerTeam: 5 });
+  const p5Res = gm.joinPlayer({ name: "TV 5", teamId: chosenTeamId, socketId: "s-5" });
+  assert.equal(p5Res.ok, true);
+  assert.equal(p5Res.player.roleId, "comms");
+
+  // Nếu TV 4 rời đội, TV 5 (đang giữ comms tùy chọn) tự động lấp vào vai bắt buộc saboteur
+  gm.kickPlayer(members[3].id);
+  assert.equal(p5Res.player.roleId, "saboteur");
+  assert.equal(gm.teams[2].hasAllRequiredRoles, true);
+
+  // Khi giới hạn là 4 người/đội, người thứ 5 vào đúng đội đã đủ 4/4 -> bị từ chối
+  gm.setSettings({ maxPerTeam: 4 });
+  assert.equal(gm.joinPlayer({ name: "TV 6", teamId: chosenTeamId, socketId: "s-6" }).ok, false);
 });
 
 test("cơ chế đồng đội 5 vai trò: Xăng, Phá xe, Sửa xe, Soi 50/50 & Combo Đồng Lòng", () => {
@@ -66,7 +78,10 @@ test("cơ chế đồng đội 5 vai trò: Xăng, Phá xe, Sửa xe, Soi 50/50 &
   const drv = gm.joinPlayer({ name: "Lái", teamId: t0, roleId: "driver", socketId: "s1" }).player;
   const sup = gm.joinPlayer({ name: "Hậu Cần", teamId: t0, roleId: "supply", socketId: "s2" }).player;
   const eng = gm.joinPlayer({ name: "Kỹ Sư", teamId: t0, roleId: "engineer", socketId: "s3" }).player;
+  const atk = gm.joinPlayer({ name: "Tấn Công", teamId: t0, roleId: "saboteur", socketId: "s4a" }).player;
   const com = gm.joinPlayer({ name: "Truyền Tin", teamId: t0, roleId: "comms", socketId: "s4" }).player;
+  assert.equal(atk.roleId, "saboteur");
+  assert.equal(com.roleId, "comms");
 
   const sab = gm.joinPlayer({ name: "Đặc Công", teamId: t1, roleId: "saboteur", socketId: "s5" }).player;
   const eDrv = gm.joinPlayer({ name: "Địch", teamId: t1, roleId: "driver", socketId: "s6" }).player;

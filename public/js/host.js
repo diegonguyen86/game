@@ -373,6 +373,22 @@
                 .join("")
             : `<span style="font-size:0.78rem; color:#94a3b8">Đang trống chỗ…</span>`;
 
+        const missingIds = team.missingRequiredRoles || [];
+        const rolesMap = snap.roles || {};
+        const missingNames = missingIds.map((rId) => rolesMap[rId]?.name || rId);
+        let roleStatusHtml = "";
+        if (members.length > 0) {
+          if (missingNames.length === 0) {
+            roleStatusHtml = `<div style="font-size:0.74rem; font-weight:800; color:#86efac">${
+              members.length >= 5 ? "Đủ 5/5 vai" : "Đủ 4 vai bắt buộc"
+            }</div>`;
+          } else {
+            roleStatusHtml = `<div style="font-size:0.74rem; font-weight:800; color:#fde68a">Thiếu vai bắt buộc: ${escapeHtml(
+              missingNames.join(", ")
+            )}</div>`;
+          }
+        }
+
         return `
           <div class="team-lobby-card" style="border-top-color:${team.color}">
             <div class="team-card-head">
@@ -386,6 +402,7 @@
               }">${capLabel}</span>
             </div>
             <div>${chips}</div>
+            ${roleStatusHtml}
           </div>
         `;
       })
