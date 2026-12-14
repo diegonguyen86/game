@@ -96,6 +96,9 @@ test("luồng Socket.IO end-to-end: Không lộ /api/questions, phục vụ âm 
     const sync1 = await emitAck(p1Socket, "player:sync");
     assert.equal(sync1.ok, true);
     assert.equal(sync1.state.phase, "playing");
+    // Đảm bảo câu hỏi gửi xuống client không chứa đáp án (anti-cheat server-side)
+    assert.equal(sync1.state.question.correctIndex, undefined);
+    assert.equal(sync1.state.question.note, undefined);
 
     // 4. p2 (Truyền Tin) soi 50/50 cho p1 (Lái Xe) -> p1 nhận notification + eliminatedIndices
     const p1Notified = new Promise((resolve) => {

@@ -1104,4 +1104,31 @@
     const currentMs = Math.max(0, state.clockBaseRemainingMs - elapsed);
     playClock.textContent = formatMs(currentMs);
   }, 250);
+
+  // Chặn nhẹ phím mở DevTools (F12, Ctrl+Shift+I/J/C, Ctrl+U) & chuột phải trên trang người chơi
+  function warnNoDevTools() {
+    showToast({
+      kind: "trap",
+      title: "Không mở DevTools!",
+      message: "Vui lòng giữ màn hình chơi bình thường (đáp án cũng được giữ ở server)."
+    });
+  }
+
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    e.preventDefault();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const key = String(e.key || "").toUpperCase();
+    const isF12 = key === "F12" || e.keyCode === 123;
+    const isWinDevTools = e.ctrlKey && e.shiftKey && ["I", "J", "C", "K"].includes(key);
+    const isMacDevTools = e.metaKey && e.altKey && ["I", "J", "C", "U"].includes(key);
+    const isViewSource = (e.ctrlKey || e.metaKey) && key === "U";
+    if (isF12 || isWinDevTools || isMacDevTools || isViewSource) {
+      e.preventDefault();
+      e.stopPropagation();
+      warnNoDevTools();
+    }
+  });
 })();
